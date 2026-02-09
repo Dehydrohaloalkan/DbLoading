@@ -19,12 +19,6 @@ public sealed class MockDbConnection : IDbConnection
     public Task ConnectAsync(CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        
-        if (string.IsNullOrWhiteSpace(_uid) || string.IsNullOrWhiteSpace(_pwd))
-        {
-            throw new DbConnectionException("Invalid credentials: username and password are required");
-        }
-
         _connected = true;
         return Task.CompletedTask;
     }

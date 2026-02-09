@@ -6,8 +6,17 @@ using Microsoft.Extensions.Logging;
 
 namespace DbLoading.Server.Runs;
 
-// ЗАГЛУШКА: Реализация IRunEventBroadcaster в Server слое для избежания циклической зависимости.
-// Infrastructure не может ссылаться на Server, поэтому реализация находится здесь.
+/// Серверная рассылка событий клиентам через SignalR.
+///
+/// IHubContext<RunsHub> -- позволяет отправлять сообщения клиентам из любого места,
+/// не только из самого Hub-класса. Это нужно потому что RunService живёт
+/// в Infrastructure-слое и не может напрямую зависеть от RunsHub.
+///
+/// SendAsync("event.name", payload) -- отправляет событие клиентам.
+/// На стороне Angular клиент подписывается: connection.on('event.name', callback).
+///
+/// Clients.Group("runs:{runId}") -- отправка только клиентам, которые
+/// подписались на эту группу через JoinRunGroup в RunsHub.
 public class RunEventBroadcaster : IRunEventBroadcaster
 {
     private readonly IHubContext<RunsHub> _hubContext;

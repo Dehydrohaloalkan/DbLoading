@@ -1,8 +1,6 @@
 # 4. Backend (.NET 10) — дизайн
 
-## 4.1. Предлагаемая структура solution/projects
-
-Рекомендуемая структура (один backend‑сервис, без микросервисов):
+## 4.1. Структура solution/projects
 
 ### Основные проекты
 
@@ -21,11 +19,6 @@
 - `src/DbLoading.Database.Mock` — mock реализация для разработки/тестирования:
   - `MockDbConnection` / `MockDbConnectionFactory`
   - Extension method `AddMockDatabase()` для DI
-  
-- `src/DbLoading.Auth` — JWT аутентификация с привязкой к БД:
-  - `IAuthService`, `ITokenService`, `ISessionService`
-  - Авторизация считается пройденной при успешном `ConnectAsync()`
-  - Extension method `AddDbLoadingAuth()` для DI
 
 ## 4.2. Модель выполнения: Run → Lanes → Scripts → Variants
 
@@ -33,8 +26,8 @@
 
 Run — атомарный "сеанс" выгрузки:
 
-- `runId` (GUID/ULID)
-- пользовательский контекст (login, db, manager, stream)
+- `runId` (GUID)
+- контекст из конфига (login, db, manager, stream)
 - snapshot выбора: какие группы/скрипты включены, режимы (Default/Custom)
 - список задач (по вариантам)
 - агрегированные статусы по Script/Group/Run
@@ -76,18 +69,27 @@ public interface IDbConnectionFactory
 builder.Services.AddMockDatabase();
 ```
 
-### Хранение DB‑учётки
+### Учётные данные
 
-По требованию: DB‑учётные данные хранятся **только в памяти** на сервере:
+Единые учётные данные задаются в `config/app.json` в секции `credentials`:
 
-- При логине backend проверяет соединение через `ConnectAsync()` и создаёт "session record"
-- **Авторизация считается успешной только при успешном подключении к БД**
-- Доступ к выполнению SQL возможен только при наличии валидной сессии
-- При рестарте backend все сессии теряются (пользователь логинится заново)
+```json
+{
+  "credentials": {
+    "dbUsername": "user",
+    "dbPassword": "password",
+    "databaseId": "db-prod",
+    "managerId": "m1",
+    "streamId": "s1"
+  }
+}
+```
+
+Backend использует их для формирования `UserContext` при запуске run.
 
 ### Устаревшие интерфейсы (deprecated)
 
-Для обратной совместимости сохранены `IDb2Session`/`IDb2SessionFactory`, но помечены как `[Obsolete]`. Новый код должен использовать `IDbConnection`/`IDbConnectionFactory`.
+Интерфейсы `IDb2Session`/`IDb2SessionFactory` помечены как `[Obsolete]`. Новый код должен использовать `IDbConnection`/`IDbConnectionFactory`. Старые заглушки (`Db2SessionFactoryStub`, `Db2SessionStub`) удалены — их функциональность полностью покрывается `DbConnectionFactoryAdapter` и `DbConnectionSessionAdapter` из `DbLoading.Application.Db2`.
 
 ## 4.4. Модификация SQL (замена SELECT "LineFile")
 
@@ -105,7 +107,7 @@ builder.Services.AddMockDatabase();
    - DB2 конкатенация: `expr1 || '|' || expr2 || '|' || expr3 ...`
 4. При Custom режиме обязательно применить экранирование/NULL‑handling (см. ниже).
 
-Если SQL не соответствует шаблону — вернуть ошибку "script is not modifiable" и пометить Script как `Failed` (или, альтернативно, выполнить Default — решение зафиксировать в конфиге; по умолчанию безопаснее **ошибка**, чтобы не выгружать "не то").
+Если SQL не соответствует шаблону — вернуть ошибку "script is not modifiable" и пометить Script как `Failed`.
 
 ## 4.5. Формирование строки при Custom columns
 
@@ -117,7 +119,7 @@ builder.Services.AddMockDatabase();
 
 Каждое выражение приводится к строке и `NULL` заменяется на пустую строку:
 
-- `COALESCE(CHAR(expr), '')` (пример, точный каст под DB2 уточнить при внедрении)
+- `COALESCE(CHAR(expr), '')`
 
 ### Экранирование
 
@@ -128,28 +130,18 @@ builder.Services.AddMockDatabase();
 - `\r` → `\\r`
 - `\n` → `\\n`
 
-Важно: даже если "скорее всего их не будет", фиксируем правила однозначно, чтобы downstream обработка была детерминированной.
-
-Реализация может быть:
-
-- либо на стороне SQL (REPLACE цепочка),
-- либо на стороне .NET при чтении строк результата по колонкам (но тогда SQL должен возвращать колонки отдельно, а не одной строкой).
-
-В текущем ТЗ предполагается **замена SELECT на одну строку** (т.е. SQL возвращает 1 колонку), поэтому экранирование проще делать в SQL выражении. Конкретные выражения экранирования зависят от DB2 функций и фиксируются при подключении DB2.
-
 ## 4.6. Нарезка файлов по 10 MiB
 
 ### Вход
 
-Поток строк `IAsyncEnumerable<string>`, каждая строка уже готова к записи (либо пришла как LineFile, либо сформирована/экранирована).
+Поток строк `IAsyncEnumerable<string>`, каждая строка уже готова к записи.
 
 ### Правила
 
 - Кодировка задаётся конфигом (по умолчанию `utf-8`).
 - Лимит: `maxFileBytes = 10 * 1024 * 1024`.
 - Файл не превышает лимит.
-- Строка не разрывается:
-  - если строка не влезает — начать новый файл, затем записать строку
+- Строка не разрывается.
 
 ### Имена файлов
 

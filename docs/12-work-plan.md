@@ -8,32 +8,22 @@
 - Создать Angular 21 проект, подключить PrimeNG 21, базовую тему.
 - CI/форматирование (EditorConfig, dotnet format, eslint/prettier по желанию).
 
-## Итерация 1 — Конфиги и каталог (без DB2)
+## Итерация 1 — Конфиги и каталог (без DB2) ✅
 
 - Ввести папку `config/` и JSON схемы (как в `06-config-format.md`).
 - Backend endpoints `GET /api/catalog/*`.
-- Frontend:
-  - экран логина (пока без реального логина)
-  - экран main с вкладками групп/списком скриптов и правой панелью выбора колонок.
+- Frontend: экран main с вкладками групп/списком скриптов и правой панелью выбора колонок.
 
-## Итерация 2 — Auth (JWT + refresh cookie) + revocation ✅
+## Итерация 2 — Удаление авторизации ✅
 
-- `POST /api/auth/login` (проверка через `IDbConnection.ConnectAsync()`)
-- `POST /api/auth/refresh`
-- `POST /api/auth/logout`
-- Angular interceptor + refresh flow.
+- Удалён проект `DbLoading.Auth` (JWT, refresh, session management).
+- Удалён `AuthController`, login/refresh/logout endpoints.
+- Удалены `[Authorize]` атрибуты с контроллеров и SignalR hub.
+- Удалены frontend: login-компонент, auth service, interceptors, guard, lib/auth.
+- Учётные данные БД, manager и stream подтягиваются из `config/app.json` (`credentials`).
+- Frontend сразу открывает main-экран без логина.
 
-### Выделены отдельные библиотеки:
-
-**Backend:**
-- `DbLoading.Database` — интерфейс `IDbConnection` с методами `ConnectAsync()`, `ExecuteAsync()`
-- `DbLoading.Database.Mock` — mock реализация для разработки
-- `DbLoading.Auth` — JWT аутентификация, авторизация через подключение к БД
-
-**Frontend:**
-- `web/src/lib/auth` — сервис аутентификации с минимальными зависимостями
-
-## Итерация 3 — Run orchestration + статусы
+## Итерация 3 — Run orchestration + статусы ✅
 
 - `POST /api/runs`, `GET /api/runs/{id}`, `POST /api/runs/{id}/cancel`
 - Модель статусов `Queued/Running/...`.
@@ -44,7 +34,7 @@
 
 - Реализация writer/slicer по правилам (строка не рвётся, файл не >10 MiB).
 - Структура папок `OutputRoot/<runId>/<group>/<script>/<variant>/part-XXXX.txt`.
-- Cleanup policy “before run if previous succeeded”.
+- Cleanup policy "before run if previous succeeded".
 - Реализовано: `IOutputWriter`/`FileSlicerWriter`, `OutputCleanup`, интеграция в `RunService`.
 
 ## Итерация 5 — SQL modification (SELECT "LineFile" → custom) ✅
@@ -58,7 +48,7 @@
 
 - Внедрить реальный `IDb2SessionFactory/IDb2Session`.
 - Реальный streaming чтения результата (по строкам).
-- Тест на одном “эталонном” скрипте.
+- Тест на одном "эталонном" скрипте.
 
 ## Итерация 7 — Stream (заглушка → реальная доставка)
 
@@ -72,4 +62,3 @@
 
 - Детали: фильтры, поиск по скриптам, сводка ошибок, просмотр логов.
 - Инсталляция/деплой скрипты.
-

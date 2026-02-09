@@ -1,62 +1,18 @@
 # 7. API контракт (REST + SignalR)
 
-Ниже — рекомендуемый контракт. Его цель: дать фронту стабильные DTO/события и покрыть статусы/запуски/отмену.
+Ниже — контракт API. Его цель: дать фронту стабильные DTO/события и покрыть статусы/запуски/отмену.
 
 ## 7.1. REST
-
-### Auth
-
-#### `POST /api/auth/login`
-
-Request:
-
-```json
-{
-  "dbUsername": "USER1",
-  "dbPassword": "******",
-  "databaseId": "db-test",
-  "managerId": "m1",
-  "streamId": "s1"
-}
-```
-
-Response:
-
-```json
-{
-  "accessToken": "jwt...",
-  "user": {
-    "login": "USER1",
-    "databaseId": "db-test",
-    "managerId": "m1",
-    "streamId": "s1"
-  }
-}
-```
-
-Side-effects:
-
-- выставляет HttpOnly cookie с refresh token (см. `08-security-auth.md`)
-
-#### `POST /api/auth/refresh`
-
-- читает refresh token из HttpOnly cookie
-- возвращает новый `accessToken`
-
-#### `POST /api/auth/logout`
-
-- отзывает refresh token (и/или “версии сессии” пользователя)
-- очищает refresh cookie
 
 ### Catalog/config
 
 #### `GET /api/catalog/databases`
 
-Возвращает список DB для dropdown.
+Возвращает список DB.
 
 #### `GET /api/catalog/streams`
 
-Возвращает manager/streams для dropdown.
+Возвращает manager/streams.
 
 #### `GET /api/catalog/scripts`
 
@@ -164,6 +120,7 @@ Response:
 ### Hub
 
 - `GET /hubs/runs` (path конфигурируем)
+- Без аутентификации.
 
 ### События (server → client)
 
@@ -216,7 +173,6 @@ Payload:
 
 ### Каналы подписки
 
-Рекомендуется, чтобы клиент передавал `runId` и сервер добавлял connection в группу SignalR:
+Клиент передаёт `runId` и сервер добавляет connection в группу SignalR:
 
 - `runs:{runId}`
-

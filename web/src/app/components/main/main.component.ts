@@ -8,7 +8,7 @@ import { ProgressSpinner } from 'primeng/progressspinner';
 import { TabsModule } from 'primeng/tabs';
 import { Subscription } from 'rxjs';
 import { CatalogService, ColumnProfileDto, ScriptDto, ScriptGroupDto } from '../../services/catalog.service';
-import { RunsService, RunStatus } from '../../services/runs.service';
+import { RunsService, RunStatus, StartRunRequest } from '../../services/runs.service';
 import { SignalRService } from '../../services/signalr.service';
 
 interface SelectedScript {
@@ -320,18 +320,7 @@ export class MainComponent implements OnInit, OnDestroy {
       }
     };
 
-    this.runsService.startRun(request).subscribe({
-      next: async (response) => {
-        await this.signalRService.joinRunGroup(response.runId);
-        this.runsService.getRun(response.runId).subscribe({
-          next: (status) => {
-            this.applyRunStatus(response.runId, status);
-          },
-          error: (err) => console.error('Failed to get run status', err)
-        });
-      },
-      error: (err) => console.error('Failed to start run', err)
-    });
+    this.executeRun(request);
   }
 
   runAllGroups(): void {
@@ -363,6 +352,10 @@ export class MainComponent implements OnInit, OnDestroy {
       selection: { groups }
     };
 
+    this.executeRun(request);
+  }
+
+  private executeRun(request: StartRunRequest): void {
     this.runsService.startRun(request).subscribe({
       next: async (response) => {
         await this.signalRService.joinRunGroup(response.runId);

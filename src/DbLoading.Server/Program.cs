@@ -7,7 +7,6 @@ using DbLoading.Database;
 using DbLoading.Database.Mock;
 using DbLoading.Infrastructure.Catalog;
 using DbLoading.Infrastructure.Config;
-using DbLoading.Infrastructure.Db2;
 using DbLoading.Infrastructure.Export;
 using DbLoading.Infrastructure.Runs;
 using DbLoading.Server.Hubs;
@@ -34,11 +33,12 @@ try
         });
     builder.Services.AddOpenApi();
 
+    var corsOrigins = builder.Configuration.GetSection("Cors:Origins").Get<string[]>() ?? [];
     builder.Services.AddCors(options =>
     {
         options.AddDefaultPolicy(policy =>
         {
-            policy.WithOrigins("http://localhost:4200")
+            policy.WithOrigins(corsOrigins)
                   .AllowAnyMethod()
                   .AllowAnyHeader()
                   .AllowCredentials();
@@ -80,6 +80,9 @@ try
     builder.Services.AddSingleton<IDb2SessionFactory>(sp =>
         new DbConnectionFactoryAdapter(sp.GetRequiredService<IDbConnectionFactory>()));
 
+    // SignalR -- real-time WebSocket-коммуникация между сервером и Angular-клиентом.
+    // AddSignalR регистрирует серверную инфраструктуру (хабы, управление соединениями).
+    // RunEventBroadcaster использует IHubContext<RunsHub> для отправки событий клиентам.
     builder.Services.AddSignalR();
 
     builder.Services.AddScoped<ICatalogService, CatalogService>();
@@ -98,6 +101,7 @@ try
 
     app.UseCors();
     app.MapControllers();
+    // Регистрация SignalR Hub по адресу /hubs/runs -- клиент подключается сюда через HubConnectionBuilder.withUrl()
     app.MapHub<RunsHub>("/hubs/runs");
 
     logger.Info("Application started");

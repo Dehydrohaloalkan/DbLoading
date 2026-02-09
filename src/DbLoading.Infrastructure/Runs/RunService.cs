@@ -53,13 +53,13 @@ public class RunService : IRunService
             userContext.ManagerId,
             userContext.StreamId);
 
-        var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        var cts = new CancellationTokenSource();
         _runCts[runId] = cts;
         var runToken = cts.Token;
 
         _logger.LogInformation("Run {RunId}: reading scripts.json and columns.json", runId);
-        var scriptsConfig = await _configReader.ReadAsync<ScriptsConfig>("scripts.json", runToken);
-        var columnsConfig = await _configReader.ReadAsync<ColumnsConfig>("columns.json", runToken);
+        var scriptsConfig = await _configReader.ReadAsync<ScriptsConfig>("scripts.json", cancellationToken);
+        var columnsConfig = await _configReader.ReadAsync<ColumnsConfig>("columns.json", cancellationToken);
 
         _logger.LogInformation(
             "Run {RunId}: output cleanup policy={Policy} root={Root}",
@@ -98,7 +98,7 @@ public class RunService : IRunService
             selection.Groups.Count(g => g.Enabled),
             _appConfig.Execution.LaneCount);
 
-        await _broadcaster.BroadcastRunUpdatedAsync(runId, RunStatus.Queued, runToken);
+        await _broadcaster.BroadcastRunUpdatedAsync(runId, RunStatus.Queued, cancellationToken);
 
         var scriptsRoot = ResolveScriptsRoot();
         _logger.LogInformation("Run {RunId}: scriptsRoot={ScriptsRoot}", runId, scriptsRoot);
@@ -220,7 +220,7 @@ public class RunService : IRunService
             {
                 _runCts.TryRemove(runId, out _);
             }
-        }, runToken);
+        }, CancellationToken.None);
 
         return run;
     }

@@ -57,11 +57,19 @@ mkcert localhost 127.0.0.1 ::1
 
 Можно экспортировать cert и ключ, но это обычно менее удобно, чем mkcert.
 
-## 11.3. CORS (если UI и API на разных портах)
+## 11.3. CORS и проксирование
 
-Для локальной разработки (Angular:4200/Backend:5xxx) включить CORS на backend для origin фронта.
+### Локальная разработка
 
-В проде лучше сделать один origin через reverse proxy (например, nginx), чтобы уменьшить проблемы с cookie/CSRF.
+Angular dev-server проксирует `/api` и `/hubs` на backend через `proxy.conf.json` (зарегистрирован в `angular.json`). CORS origins для backend задаются в `appsettings.Development.json`:
+
+```json
+{ "Cors": { "Origins": ["http://localhost:4200"] } }
+```
+
+### Production (nginx)
+
+Angular собирается в статику (`ng build`), nginx отдаёт её и проксирует `/api/*`, `/hubs/*` на backend. CORS origins в `appsettings.json` оставить пустым массивом (или задать нужный origin).
 
 ## 11.4. Cookies и Secure
 
@@ -72,9 +80,11 @@ mkcert localhost 127.0.0.1 ::1
 
 ## 11.5. Рекомендуемая схема локально
 
-- Backend: `https://localhost:5001`
-- Frontend: `https://localhost:4200`
-- Angular proxy:
-  - `/api` → `https://localhost:5001`
-  - `/hubs` → `https://localhost:5001`
+- Backend: `http://localhost:5068` (или `https://localhost:5001` с dev-certs)
+- Frontend: `http://localhost:4200` (с `proxy.conf.json`)
+- Angular proxy (настроен в `web/proxy.conf.json`):
+  - `/api` → `http://localhost:5068`
+  - `/hubs` → `http://localhost:5068` (с WebSocket)
+
+Все сервисы Angular используют относительные URL (`/api/runs`, `/hubs/runs`), поэтому в production за nginx никаких изменений в коде не требуется.
 

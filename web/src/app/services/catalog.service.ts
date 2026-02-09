@@ -57,7 +57,7 @@ export interface ScriptsResponseDto {
 })
 export class CatalogService {
   private readonly http = inject(HttpClient);
-  private readonly apiUrl = 'http://localhost:5068/api/catalog';
+  private readonly apiUrl = '/api/catalog';
 
   getDatabases(): Observable<DatabaseDto[]> {
     return this.http.get<DatabaseDto[]>(`${this.apiUrl}/databases`);

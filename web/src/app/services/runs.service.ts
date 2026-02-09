@@ -43,7 +43,7 @@ export interface RunStatus {
 })
 export class RunsService {
   private readonly http = inject(HttpClient);
-  private readonly apiUrl = 'http://localhost:5068/api/runs';
+  private readonly apiUrl = '/api/runs';
 
   startRun(request: StartRunRequest): Observable<StartRunResponse> {
     return this.http.post<StartRunResponse>(`${this.apiUrl}`, request);

@@ -11,11 +11,10 @@
 - `05-frontend-design.md` — дизайн frontend (Angular 21 + PrimeNG 21), UX/экраны
 - `06-config-format.md` — форматы конфигов (папка `config/`), примеры JSON
 - `07-api-contract.md` — REST API + SignalR события/контракты
-- `08-security-auth.md` — JWT/cookies, refresh, отзыв токенов, хранение DB‑учётки в памяти
-- `09-data-export-pipeline.md` — пайплайн “выполнить → выгрузить → нарезать → (стрим) → cleanup”
+- `08-security-auth.md` — учётные данные БД из конфига (авторизация отсутствует)
+- `09-data-export-pipeline.md` — пайплайн "выполнить → выгрузить → нарезать → (стрим) → cleanup"
 - `10-observer-events.md` — события наблюдателя/расширяемость
 - `11-local-dev-https.md` — как поднять HTTPS для локальной разработки (Angular + .NET)
 - `12-work-plan.md` — план работ/итерации
 - `13-coding-standards.md` — общие правила, соглашения, качество
 - `14-glossary.md` — термины
-

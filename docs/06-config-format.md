@@ -2,9 +2,9 @@
 
 Рекомендуемая структура:
 
-- `config/app.json` — общие настройки сервера (пути, лимиты, параллелизм)
-- `config/databases.json` — список доступных DB (dropdown)
-- `config/streams.json` — manager/stream (dropdown)
+- `config/app.json` — общие настройки сервера (пути, лимиты, параллелизм, учётные данные)
+- `config/databases.json` — список доступных DB
+- `config/streams.json` — manager/stream
 - `config/scripts.json` — логические группы/скрипты и привязка к SQL файлам (3 варианта)
 - `config/columns.json` — доступные выражения/колонки для Custom режима
 
@@ -15,7 +15,7 @@
 ```json
 {
   "output": {
-    "rootPath": "D:/DbLoading/output",
+    "rootPath": "./output",
     "scriptsRoot": "scripts",
     "encoding": "utf-8",
     "maxFileBytes": 10485760,
@@ -28,10 +28,12 @@
   "realtime": {
     "signalrEnabled": true
   },
-  "auth": {
-    "accessTokenMinutes": 20,
-    "refreshTokenHours": 4,
-    "refreshCookieName": "dbloading_rt"
+  "credentials": {
+    "dbUsername": "user",
+    "dbPassword": "password",
+    "databaseId": "db-prod",
+    "managerId": "m1",
+    "streamId": "s1"
   }
 }
 ```
@@ -44,10 +46,11 @@
   - `BeforeRunAlways`
   - `BeforeRunIfPreviousSucceeded` (по умолчанию)
   - `Never`
+- `credentials` — единые учётные данные БД, менеджер и поток.
 
 ## 6.2. config/databases.json
 
-Требование: dropdown “БД” с полями `Server`, `Database`.
+Список доступных баз данных с полями `Server`, `Database`.
 
 ```json
 [
@@ -58,7 +61,7 @@
 
 ## 6.3. config/streams.json
 
-Требование: manager/stream берутся из конфига на сервере.
+Manager/stream.
 
 ```json
 {
@@ -75,7 +78,7 @@
 
 Требования:
 
-- скрипты физически лежат “плоско” в `scripts/`
+- скрипты физически лежат "плоско" в `scripts/`
 - группы/скрипты — логическое разделение в конфиге
 - один логический скрипт состоит из 3 SQL файлов (варианты)
 - варианты пользователю не показываем
@@ -143,9 +146,8 @@
 
 ## 6.6. Папка scripts/
 
-- Все `.sql` лежат в `scripts/` “плоско”.
+- Все `.sql` лежат в `scripts/` "плоско".
 - Именование рекомендуется стандартизировать:
   - `<logicalScriptId>_v1.sql`, `<logicalScriptId>_v2.sql`, `<logicalScriptId>_v3.sql`
 - SQL должен начинаться с:
   - `SELECT "LineFile" FROM ...` (допускаются переносы/пробелы)
-

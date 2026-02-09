@@ -29,15 +29,7 @@ public class ConfigReader
 
     public T Read<T>(string fileName)
     {
-        var filePath = Path.Combine(_configPath, fileName);
-        if (!File.Exists(filePath))
-        {
-            throw new FileNotFoundException($"Config file not found: {filePath}");
-        }
-
-        var json = File.ReadAllText(filePath);
-        return JsonSerializer.Deserialize<T>(json, JsonOptions) 
-            ?? throw new InvalidOperationException($"Failed to deserialize {fileName}");
+        return ReadAsync<T>(fileName).GetAwaiter().GetResult();
     }
 
     public List<DatabaseConfig> LoadDatabases()

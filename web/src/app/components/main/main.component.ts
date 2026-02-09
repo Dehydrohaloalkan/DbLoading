@@ -1,14 +1,12 @@
 import { CommonModule } from '@angular/common';
 import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
 import { Button } from 'primeng/button';
 import { Checkbox } from 'primeng/checkbox';
 import { MultiSelect } from 'primeng/multiselect';
 import { ProgressSpinner } from 'primeng/progressspinner';
 import { TabsModule } from 'primeng/tabs';
 import { Subscription } from 'rxjs';
-import { AuthService } from '../../services/auth.service';
 import { CatalogService, ColumnProfileDto, ScriptDto, ScriptGroupDto } from '../../services/catalog.service';
 import { RunsService, RunStatus } from '../../services/runs.service';
 import { SignalRService } from '../../services/signalr.service';
@@ -39,8 +37,6 @@ type StatusType = 'Queued' | 'Running' | 'Success' | 'NoData' | 'Failed' | 'Canc
 })
 export class MainComponent implements OnInit, OnDestroy {
   private readonly catalogService = inject(CatalogService);
-  private readonly authService = inject(AuthService);
-  private readonly router = inject(Router);
   private readonly runsService = inject(RunsService);
   private readonly signalRService = inject(SignalRService);
   private subscriptions = new Subscription();
@@ -58,14 +54,7 @@ export class MainComponent implements OnInit, OnDestroy {
   groupStatuses = signal<Map<string, Map<string, StatusType>>>(new Map());
   scriptStatuses = signal<Map<string, Map<string, Map<string, StatusType>>>>(new Map());
 
-  readonly currentUser = this.authService.currentUser$;
-
   async ngOnInit(): Promise<void> {
-    if (!this.authService.isAuthenticated()) {
-      this.router.navigate(['/login']);
-      return;
-    }
-
     this.loadScripts();
     await this.connectSignalR();
     this.subscribeToEvents();
@@ -77,18 +66,10 @@ export class MainComponent implements OnInit, OnDestroy {
   }
 
   private async connectSignalR(): Promise<void> {
-    if (!this.authService.isAuthenticated()) {
-      this.router.navigate(['/login']);
-      return;
-    }
-
     try {
       await this.signalRService.connect();
     } catch (error) {
       console.error('Failed to connect to SignalR', error);
-      if (error instanceof Error && error.message.includes('Not authenticated')) {
-        this.router.navigate(['/login']);
-      }
     }
   }
 
@@ -218,10 +199,6 @@ export class MainComponent implements OnInit, OnDestroy {
       },
       error: (err) => {
         console.error('Failed to load scripts', err);
-        if (err.status === 401) {
-          this.authService.clearAuth();
-          this.router.navigate(['/login']);
-        }
       }
     });
   }
@@ -323,12 +300,12 @@ export class MainComponent implements OnInit, OnDestroy {
     if (enabledScripts.length === 0) return;
 
     const selection = enabledScripts.map(script => {
-      const selection = this.scriptSelections().get(script.id);
+      const sel = this.scriptSelections().get(script.id);
       return {
         scriptId: script.id,
         enabled: true,
-        exportMode: selection?.exportMode || 'Default' as const,
-        selectedColumnItemIds: selection?.selectedColumnItemIds || []
+        exportMode: sel?.exportMode || 'Default' as const,
+        selectedColumnItemIds: sel?.selectedColumnItemIds || []
       };
     });
 
@@ -348,42 +325,7 @@ export class MainComponent implements OnInit, OnDestroy {
         await this.signalRService.joinRunGroup(response.runId);
         this.runsService.getRun(response.runId).subscribe({
           next: (status) => {
-            const current = this.runStatuses();
-            const updated = new Map(current);
-            updated.set(response.runId, status);
-            this.runStatuses.set(updated);
-
-            const currentGroupStatuses = this.groupStatuses();
-            const currentScriptStatuses = this.scriptStatuses();
-            const updatedGroupStatuses = new Map(currentGroupStatuses);
-            const updatedScriptStatuses = new Map(currentScriptStatuses);
-
-            if (!updatedGroupStatuses.has(response.runId)) {
-              updatedGroupStatuses.set(response.runId, new Map());
-            }
-            const runGroupStatuses = updatedGroupStatuses.get(response.runId)!;
-
-            Object.entries(status.groupStatuses).forEach(([gId, gStatus]) => {
-              runGroupStatuses.set(gId, gStatus as StatusType);
-            });
-
-            if (!updatedScriptStatuses.has(response.runId)) {
-              updatedScriptStatuses.set(response.runId, new Map());
-            }
-            const runScriptStatuses = updatedScriptStatuses.get(response.runId)!;
-
-            Object.entries(status.scriptStatuses).forEach(([gId, scripts]) => {
-              if (!runScriptStatuses.has(gId)) {
-                runScriptStatuses.set(gId, new Map());
-              }
-              const groupMap = runScriptStatuses.get(gId)!;
-              Object.entries(scripts).forEach(([sId, sStatus]) => {
-                groupMap.set(sId, sStatus as StatusType);
-              });
-            });
-
-            this.groupStatuses.set(updatedGroupStatuses);
-            this.scriptStatuses.set(updatedScriptStatuses);
+            this.applyRunStatus(response.runId, status);
           },
           error: (err) => console.error('Failed to get run status', err)
         });
@@ -405,12 +347,12 @@ export class MainComponent implements OnInit, OnDestroy {
         groupId: group.id,
         enabled: true,
         scripts: enabledScripts.map(script => {
-          const selection = this.scriptSelections().get(script.id);
+          const sel = this.scriptSelections().get(script.id);
           return {
             scriptId: script.id,
             enabled: true,
-            exportMode: selection?.exportMode || 'Default' as const,
-            selectedColumnItemIds: selection?.selectedColumnItemIds || []
+            exportMode: sel?.exportMode || 'Default' as const,
+            selectedColumnItemIds: sel?.selectedColumnItemIds || []
           };
         })
       };
@@ -426,42 +368,7 @@ export class MainComponent implements OnInit, OnDestroy {
         await this.signalRService.joinRunGroup(response.runId);
         this.runsService.getRun(response.runId).subscribe({
           next: (status) => {
-            const current = this.runStatuses();
-            const updated = new Map(current);
-            updated.set(response.runId, status);
-            this.runStatuses.set(updated);
-
-            const currentGroupStatuses = this.groupStatuses();
-            const currentScriptStatuses = this.scriptStatuses();
-            const updatedGroupStatuses = new Map(currentGroupStatuses);
-            const updatedScriptStatuses = new Map(currentScriptStatuses);
-
-            if (!updatedGroupStatuses.has(response.runId)) {
-              updatedGroupStatuses.set(response.runId, new Map());
-            }
-            const runGroupStatuses = updatedGroupStatuses.get(response.runId)!;
-
-            Object.entries(status.groupStatuses).forEach(([gId, gStatus]) => {
-              runGroupStatuses.set(gId, gStatus as StatusType);
-            });
-
-            if (!updatedScriptStatuses.has(response.runId)) {
-              updatedScriptStatuses.set(response.runId, new Map());
-            }
-            const runScriptStatuses = updatedScriptStatuses.get(response.runId)!;
-
-            Object.entries(status.scriptStatuses).forEach(([gId, scripts]) => {
-              if (!runScriptStatuses.has(gId)) {
-                runScriptStatuses.set(gId, new Map());
-              }
-              const groupMap = runScriptStatuses.get(gId)!;
-              Object.entries(scripts).forEach(([sId, sStatus]) => {
-                groupMap.set(sId, sStatus as StatusType);
-              });
-            });
-
-            this.groupStatuses.set(updatedGroupStatuses);
-            this.scriptStatuses.set(updatedScriptStatuses);
+            this.applyRunStatus(response.runId, status);
           },
           error: (err) => console.error('Failed to get run status', err)
         });
@@ -470,20 +377,42 @@ export class MainComponent implements OnInit, OnDestroy {
     });
   }
 
+  private applyRunStatus(runId: string, status: RunStatus): void {
+    const currentRuns = this.runStatuses();
+    const updatedRuns = new Map(currentRuns);
+    updatedRuns.set(runId, status);
+    this.runStatuses.set(updatedRuns);
+
+    const updatedGroupStatuses = new Map(this.groupStatuses());
+    if (!updatedGroupStatuses.has(runId)) {
+      updatedGroupStatuses.set(runId, new Map());
+    }
+    const runGroupStatuses = updatedGroupStatuses.get(runId)!;
+    Object.entries(status.groupStatuses).forEach(([gId, gStatus]) => {
+      runGroupStatuses.set(gId, gStatus as StatusType);
+    });
+    this.groupStatuses.set(updatedGroupStatuses);
+
+    const updatedScriptStatuses = new Map(this.scriptStatuses());
+    if (!updatedScriptStatuses.has(runId)) {
+      updatedScriptStatuses.set(runId, new Map());
+    }
+    const runScriptStatuses = updatedScriptStatuses.get(runId)!;
+    Object.entries(status.scriptStatuses).forEach(([gId, scripts]) => {
+      if (!runScriptStatuses.has(gId)) {
+        runScriptStatuses.set(gId, new Map());
+      }
+      const groupMap = runScriptStatuses.get(gId)!;
+      Object.entries(scripts).forEach(([sId, sStatus]) => {
+        groupMap.set(sId, sStatus as StatusType);
+      });
+    });
+    this.scriptStatuses.set(updatedScriptStatuses);
+  }
+
   getEnabledScriptsCount(groupId: string): number {
     const group = this.groups().find(g => g.id === groupId);
     if (!group) return 0;
     return group.scripts.filter(s => this.isScriptEnabled(s.id)).length;
-  }
-
-  logout(): void {
-    this.authService.logout().subscribe({
-      next: () => {
-        this.router.navigate(['/login']);
-      },
-      error: () => {
-        this.router.navigate(['/login']);
-      }
-    });
   }
 }

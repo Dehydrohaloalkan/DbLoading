@@ -1,9 +1,7 @@
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
 
 namespace DbLoading.Server.Hubs;
 
-[Authorize]
 public class RunsHub : Hub
 {
     private readonly ILogger<RunsHub> _logger;
@@ -15,7 +13,7 @@ public class RunsHub : Hub
 
     public override Task OnConnectedAsync()
     {
-        _logger.LogInformation("SignalR connected connectionId={ConnectionId} user={User}", Context.ConnectionId, Context.User?.Identity?.Name);
+        _logger.LogInformation("SignalR connected connectionId={ConnectionId}", Context.ConnectionId);
         return base.OnConnectedAsync();
     }
 

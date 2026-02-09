@@ -3,12 +3,6 @@
     <div class="top-bar-left">
       <h1>DbLoading</h1>
     </div>
-    <div class="top-bar-right">
-      @if (currentUser(); as user) {
-        <span class="user-info">{{ user.login }} | {{ user.managerId }} | {{ user.streamId }} | {{ user.databaseId }}</span>
-      }
-      <p-button label="Выйти" severity="secondary" size="small" (onClick)="logout()" />
-    </div>
   </div>
 
   <div class="main-content">

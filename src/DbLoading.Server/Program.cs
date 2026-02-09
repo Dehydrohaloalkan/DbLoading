@@ -5,7 +5,6 @@ using DbLoading.Application.Export;
 using DbLoading.Application.Runs;
 using DbLoading.Database;
 using DbLoading.Database.Mock;
-using DbLoading.Infrastructure.Auth;
 using DbLoading.Infrastructure.Catalog;
 using DbLoading.Infrastructure.Config;
 using DbLoading.Infrastructure.Db2;
@@ -16,9 +15,6 @@ using DbLoading.Server.Middleware;
 using DbLoading.Server.Runs;
 using NLog;
 using NLog.Web;
-using DbLoading.Auth;
-using AppAuth = DbLoading.Application.Auth;
-using AuthLib = DbLoading.Auth;
 
 var logger = LogManager.Setup()
     .LoadConfigurationFromFile("nlog.config")
@@ -50,31 +46,6 @@ try
     });
 
     builder.Services.AddMockDatabase();
-
-    Func<string, Dictionary<string, string>?, string> userIdGenerator = (login, claims) =>
-    {
-        var databaseId = claims?.GetValueOrDefault("databaseId") ?? "";
-        var managerId = claims?.GetValueOrDefault("managerId") ?? "";
-        var streamId = claims?.GetValueOrDefault("streamId") ?? "";
-        return $"{login}@{databaseId}#{managerId}@{streamId}";
-    };
-
-    builder.Services.AddDbLoadingAuth(
-        builder.Configuration,
-        userIdGenerator,
-        events =>
-        {
-            events.OnMessageReceived = context =>
-            {
-                var accessToken = context.Request.Query["access_token"];
-                var path = context.HttpContext.Request.Path;
-                if (!string.IsNullOrEmpty(accessToken) && path.StartsWithSegments("/hubs"))
-                {
-                    context.Token = accessToken;
-                }
-                return Task.CompletedTask;
-            };
-        });
 
     var configPath = Path.Combine(builder.Environment.ContentRootPath, "..", "..", "config");
     var absoluteConfigPath = Path.GetFullPath(configPath);
@@ -112,10 +83,6 @@ try
     builder.Services.AddSignalR();
 
     builder.Services.AddScoped<ICatalogService, CatalogService>();
-    builder.Services.AddSingleton<AppAuth.ITokenService>(sp =>
-        new TokenService(sp.GetRequiredService<AuthLib.ITokenService>()));
-    builder.Services.AddSingleton<AppAuth.ISessionService>(sp =>
-        new SessionService(sp.GetRequiredService<AuthLib.ISessionService>()));
     builder.Services.AddSingleton<IRunService, RunService>();
     builder.Services.AddSingleton<IRunEventBroadcaster, RunEventBroadcaster>();
 
@@ -130,8 +97,6 @@ try
     app.UseMiddleware<RequestLoggingMiddleware>();
 
     app.UseCors();
-    app.UseAuthentication();
-    app.UseAuthorization();
     app.MapControllers();
     app.MapHub<RunsHub>("/hubs/runs");
 

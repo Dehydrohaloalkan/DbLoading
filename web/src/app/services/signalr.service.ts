@@ -1,6 +1,5 @@
-import { inject, Injectable } from '@angular/core';
+import { Injectable } from '@angular/core';
 import { HubConnection, HubConnectionBuilder, HubConnectionState } from '@microsoft/signalr';
-import { AuthService } from './auth.service';
 import { Subject } from 'rxjs';
 
 export interface RunUpdatedEvent {
@@ -27,7 +26,6 @@ export interface ScriptUpdatedEvent {
   providedIn: 'root'
 })
 export class SignalRService {
-  private readonly authService = inject(AuthService);
   private connection: HubConnection | null = null;
   private readonly hubUrl = 'http://localhost:5068/hubs/runs';
 
@@ -41,16 +39,7 @@ export class SignalRService {
     }
 
     this.connection = new HubConnectionBuilder()
-      .withUrl(this.hubUrl, {
-        accessTokenFactory: () => {
-          const token = this.authService.getAccessToken();
-          if (!token) {
-            throw new Error('Not authenticated');
-          }
-          return token;
-        },
-        withCredentials: true
-      })
+      .withUrl(this.hubUrl)
       .withAutomaticReconnect()
       .build();
 

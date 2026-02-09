@@ -1,12 +1,10 @@
 namespace DbLoading.Infrastructure.Config;
 
-// Models for JSON deserialization
-
 public record AppConfig(
     OutputConfig Output,
     ExecutionConfig Execution,
     RealtimeConfig Realtime,
-    AuthConfig Auth
+    CredentialsConfig Credentials
 );
 
 public record OutputConfig(
@@ -26,10 +24,12 @@ public record RealtimeConfig(
     bool SignalrEnabled
 );
 
-public record AuthConfig(
-    int AccessTokenMinutes,
-    int RefreshTokenHours,
-    string RefreshCookieName
+public record CredentialsConfig(
+    string DbUsername,
+    string DbPassword,
+    string DatabaseId,
+    string ManagerId,
+    string StreamId
 );
 
 public record DatabaseConfig(

@@ -1,5 +1,3 @@
-using DbLoading.Domain.Auth;
-
 namespace DbLoading.Domain.Runs;
 
 public class Run

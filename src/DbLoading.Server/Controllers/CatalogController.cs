@@ -1,12 +1,10 @@
 using DbLoading.Application.Catalog;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace DbLoading.Server.Controllers;
 
 [ApiController]
 [Route("api/catalog")]
-[AllowAnonymous]
 public class CatalogController : ControllerBase
 {
     private readonly ICatalogService _catalogService;

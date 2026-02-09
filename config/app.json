@@ -13,9 +13,11 @@
   "realtime": {
     "signalrEnabled": true
   },
-  "auth": {
-    "accessTokenMinutes": 20,
-    "refreshTokenHours": 4,
-    "refreshCookieName": "dbloading_rt"
+  "credentials": {
+    "dbUsername": "user",
+    "dbPassword": "password",
+    "databaseId": "db-prod",
+    "managerId": "m1",
+    "streamId": "s1"
   }
 }

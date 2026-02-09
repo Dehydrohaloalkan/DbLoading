@@ -1,22 +1,22 @@
-using System.Security.Claims;
 using DbLoading.Application.Runs;
 using DbLoading.Domain.Runs;
-using Microsoft.AspNetCore.Authorization;
+using DbLoading.Infrastructure.Config;
 using Microsoft.AspNetCore.Mvc;
 
 namespace DbLoading.Server.Controllers;
 
 [ApiController]
 [Route("api/runs")]
-[Authorize]
 public class RunsController : ControllerBase
 {
     private readonly IRunService _runService;
+    private readonly AppConfig _appConfig;
     private readonly ILogger<RunsController> _logger;
 
-    public RunsController(IRunService runService, ILogger<RunsController> logger)
+    public RunsController(IRunService runService, AppConfig appConfig, ILogger<RunsController> logger)
     {
         _runService = runService;
+        _appConfig = appConfig;
         _logger = logger;
     }
 
@@ -27,16 +27,11 @@ public class RunsController : ControllerBase
     {
         try
         {
-            var userContext = GetUserContext();
-            if (userContext == null)
-            {
-                return Unauthorized(new { error = "User context not found" });
-            }
-
+            var userContext = BuildUserContext();
             var selection = MapToRunSelection(request);
             var run = await _runService.StartRunAsync(userContext, selection, cancellationToken);
 
-            _logger.LogInformation("Run {RunId} started by user {Login}", run.RunId, userContext.Login);
+            _logger.LogInformation("Run {RunId} started", run.RunId);
 
             return Ok(new StartRunResponseDto
             {
@@ -64,12 +59,6 @@ public class RunsController : ControllerBase
                 return NotFound(new { error = "Run not found" });
             }
 
-            var userContext = GetUserContext();
-            if (userContext == null || run.UserContext.Login != userContext.Login)
-            {
-                return Forbid();
-            }
-
             return Ok(MapToRunStatusDto(run));
         }
         catch (Exception ex)
@@ -92,19 +81,13 @@ public class RunsController : ControllerBase
                 return NotFound(new { error = "Run not found" });
             }
 
-            var userContext = GetUserContext();
-            if (userContext == null || run.UserContext.Login != userContext.Login)
-            {
-                return Forbid();
-            }
-
             var cancelled = await _runService.CancelRunAsync(runId, cancellationToken);
             if (!cancelled)
             {
                 return BadRequest(new { error = "Run cannot be cancelled" });
             }
 
-            _logger.LogInformation("Run {RunId} cancelled by user {Login}", runId, userContext.Login);
+            _logger.LogInformation("Run {RunId} cancelled", runId);
 
             return Ok(new { message = "Run cancelled successfully" });
         }
@@ -115,25 +98,15 @@ public class RunsController : ControllerBase
         }
     }
 
-    private UserContext? GetUserContext()
+    private UserContext BuildUserContext()
     {
-        var login = User.FindFirst(ClaimTypes.Name)?.Value;
-        var databaseId = User.FindFirst("databaseId")?.Value;
-        var managerId = User.FindFirst("managerId")?.Value;
-        var streamId = User.FindFirst("streamId")?.Value;
-
-        if (string.IsNullOrEmpty(login) || string.IsNullOrEmpty(databaseId) ||
-            string.IsNullOrEmpty(managerId) || string.IsNullOrEmpty(streamId))
-        {
-            return null;
-        }
-
+        var creds = _appConfig.Credentials;
         return new UserContext
         {
-            Login = login,
-            DatabaseId = databaseId,
-            ManagerId = managerId,
-            StreamId = streamId
+            Login = creds.DbUsername,
+            DatabaseId = creds.DatabaseId,
+            ManagerId = creds.ManagerId,
+            StreamId = creds.StreamId
         };
     }
 
